@@ -24,10 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.animation.AnimatedVisibility
 
-import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
@@ -102,9 +103,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
@@ -248,7 +247,6 @@ internal fun PlayerScrubber(
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
-        val ink = sliderInk()
         ThinSlider(
             value = shown,
             onValueChange = onScrub,
@@ -257,10 +255,9 @@ internal fun PlayerScrubber(
             mixing = mixing,
             mixPulse = mixPulse,
             transitionWindow = transitionWindow,
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
-            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+            handle = true,
+            activeColor = PlayerAccent,
+            inactiveColor = PlayerTonal,
         )
         Box(
             modifier = Modifier
@@ -641,33 +638,25 @@ private const val GLASS_SLAB_ALPHA = 0.38f
 /** The slab alone, with no blur under it, thick enough to hold the glyph on any cover. */
 private const val GLASS_FLAT_ALPHA = 0.72f
 
-/**
- * Previous, play/pause, next.
- *
- * [compact] is the landscape player on a phone, where the portrait player's
- * 100dp play target is a third of the window's height on its own.
- */
 @Composable
 internal fun TransportRow(
     isPlaying: Boolean,
-    /** While the stream resolves and buffers, the play glyph would be a lie. */
     isLoading: Boolean,
-    /**
-     * Lit whenever back has something to do — a track to step to, or enough
-     * elapsed to restart this one. Faded and inert, not removed, while a party
-     * host holds the controls: the transport keeps its shape either way.
-     */
     previousEnabled: Boolean,
     nextEnabled: Boolean,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
     compact: Boolean = false,
     animationsActive: Boolean = true,
 ) {
-    val playSize = if (compact) 58.dp else 74.dp
-    val playTouch = if (compact) 76.dp else 92.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val playSize = if (compact) 60.dp else 80.dp
+    val skipSize = if (compact) 44.dp else 54.dp
+    val toggleSize = if (compact) 36.dp else 44.dp
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
@@ -680,55 +669,210 @@ internal fun TransportRow(
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
-        // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
-        // the three buttons spread a little further apart from each other.
-        horizontalArrangement = Arrangement.SpaceAround,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TransportGlyph(
-            icon = Res.drawable.ic_player_previous,
-            contentDescription = stringResource(Res.string.widget_previous),
-            size = skipSize,
-            touchSize = PLAYER_SKIP_TOUCH_SIZE,
-            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
-            onClick = onPrevious,
-            enabled = previousEnabled,
-            haptic = Haptic.SkipPrevious,
-            skipMotion = previousMotion,
-            skipPrevious = true,
+        TransportToggle(
+            icon = BitChordIcons.QueueShuffle,
+            contentDescription = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
+            active = shuffleEnabled,
+            size = toggleSize,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            onClick = onToggleShuffle,
         )
-        if (isLoading) {
-            // Same footprint as the play/pause target — a smaller box here
-            // would shunt everything below it on every load.
-            Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(if (compact) 30.dp else 38.dp),
-                )
+        SkipButton(
+            motion = previousMotion,
+            contentDescription = stringResource(Res.string.widget_previous),
+            previous = true,
+            enabled = previousEnabled,
+            size = skipSize,
+            haptic = Haptic.SkipPrevious,
+            onClick = onPrevious,
+        )
+        PlayButton(
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            size = playSize,
+            motion = playPauseMotion,
+            onClick = onPlayPause,
+        )
+        SkipButton(
+            motion = nextMotion,
+            contentDescription = stringResource(Res.string.widget_next),
+            previous = false,
+            enabled = nextEnabled,
+            size = skipSize,
+            haptic = Haptic.SkipNext,
+            onClick = onNext,
+        )
+        TransportToggle(
+            icon = if (repeatMode == RepeatModes.ONE) BitChordIcons.QueueRepeatOne else BitChordIcons.QueueRepeat,
+            contentDescription = stringResource(
+                when (repeatMode) {
+                    RepeatModes.ONE -> Res.string.repeat_one
+                    RepeatModes.ALL -> Res.string.repeat_all
+                    else -> Res.string.repeat_off
+                },
+            ),
+            active = repeatMode != RepeatModes.OFF,
+            size = toggleSize,
+            haptic = Haptic.Select,
+            onClick = onCycleRepeat,
+        )
+    }
+}
+
+@Composable
+private fun PlayButton(
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    size: Dp,
+    motion: ExpandedPlayPauseMotion,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateIntAsState(
+        targetValue = when {
+            pressed -> 22
+            isPlaying -> 32
+            else -> 50
+        },
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "playCorner",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        label = "playScale",
+    )
+    Box(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
+            .clip(RoundedCornerShape(percent = corner))
+            .background(PlayerAccent)
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(color = PlayerOnAccent),
+                enabled = !isLoading,
+                role = Role.Button,
+            ) {
+                haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                motion.onTap()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = PlayerOnAccent,
+                strokeWidth = 3.dp,
+                modifier = Modifier.size(size * 0.42f),
+            )
         } else {
-            TransportGlyph(
-                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
+            ExpandedPlayPauseGlyph(
+                motion = motion,
+                interactionSource = interaction,
+                playPainter = painterResource(Res.drawable.ic_player_play),
+                pausePainter = painterResource(Res.drawable.ic_player_pause),
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                size = playSize,
-                touchSize = playTouch,
-                onClick = onPlayPause,
-                haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                playPauseMotion = playPauseMotion,
+                tint = PlayerOnAccent,
+                modifier = Modifier.size(size * 0.78f),
             )
         }
-        TransportGlyph(
-            icon = Res.drawable.ic_player_next,
-            contentDescription = stringResource(Res.string.widget_next),
-            size = skipSize,
-            touchSize = PLAYER_SKIP_TOUCH_SIZE,
-            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
-            onClick = onNext,
-            enabled = nextEnabled,
-            haptic = Haptic.SkipNext,
-            skipMotion = nextMotion,
+    }
+}
+
+@Composable
+private fun SkipButton(
+    motion: PlayerSkipMotion,
+    contentDescription: String,
+    previous: Boolean,
+    enabled: Boolean,
+    size: Dp,
+    haptic: Haptic,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val corner by animateIntAsState(
+        targetValue = if (pressed) 24 else 50,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "skipCorner",
+    )
+    val alpha by animateFloatAsState(if (enabled) 1f else 0.3f, label = "skipAlpha")
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(percent = corner))
+            .background(PlayerTonal.copy(alpha = PlayerTonal.alpha * alpha))
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(color = Color.White),
+                enabled = enabled,
+                role = Role.Button,
+            ) {
+                haptics.play(haptic)
+                motion.onTap()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        PlayerSkipGlyph(
+            motion = motion,
+            contentDescription = contentDescription,
+            tint = Color.White.copy(alpha = alpha),
+            modifier = Modifier.size(size * 0.7f),
+            previous = previous,
         )
+    }
+}
+
+@Composable
+private fun TransportToggle(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    size: Dp,
+    haptic: Haptic,
+    onClick: () -> Unit,
+    tapWindowMs: Long = 0L,
+) {
+    val haptics = rememberHaptics()
+    val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
+    val tint by animateColorAsState(if (active) PlayerAccent else Color.White.copy(alpha = 0.72f), label = "toggleTint")
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .clickable(role = Role.Button) {
+                val now = uptimeMillis()
+                if (now - lastTap.longValue >= tapWindowMs) {
+                    lastTap.longValue = now
+                    haptics.play(haptic)
+                    onClick()
+                }
+            }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.58f))
+        if (active) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(PlayerAccent),
+            )
+        }
     }
 }
 
@@ -758,7 +902,6 @@ internal fun VolumeRow(
             modifier = Modifier.size(20.dp).brightRowChrome(chrome),
         )
         Spacer(Modifier.width(10.dp))
-        val ink = sliderInk()
         ThinSlider(
             value = value(),
             onValueChange = onValueChange,
@@ -766,9 +909,9 @@ internal fun VolumeRow(
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            handle = true,
+            activeColor = PlayerAccent,
+            inactiveColor = PlayerTonal,
         )
         Spacer(Modifier.width(10.dp))
         Icon(
@@ -851,7 +994,7 @@ internal fun PlayerActionRow(
             val anyBadge = badgeIcon != null || autoplayEnabled
             // Keep the glyphs' shared artwork blend, but lay the press disc
             // behind that layer so its translucency isn't dodged with the ink.
-            val blendInParent = anyBadge && LocalPlayerChrome.current
+            val blendInParent = anyBadge && !queueOpen && LocalPlayerChrome.current
             val status = listOfNotNull(
                 badgeStatus?.let { stringResource(it) },
                 if (autoplayEnabled) stringResource(Res.string.autoplay_on) else null,
@@ -864,7 +1007,6 @@ internal fun PlayerActionRow(
                     .then(if (autoplayEnabled) Modifier.queueRepeatDisc(queueAutoplayBadgePresence, bottom = true) else Modifier)
                     .then(
                         when {
-                            blendInParent && queueOpen && !BOTTOM_ROW_BRIGHT -> Modifier.additiveChrome(true)
                             blendInParent -> Modifier.brightRowChrome(blendInParent)
                             // Even in plain mode, the cut-out must erase only queue ink.
                             anyBadge -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -1073,10 +1215,13 @@ private fun QueuePlaybackPill(
     tapWindowMs: Long = 0L,
     enabled: Boolean = true,
 ) {
-    // Both fills tint the live player backdrop, so they follow its palette and
-    // transitions without extracting a second color or introducing a fixed accent.
-    val fill by animateColorAsState(Color.White.copy(alpha = if (active) 0.76f else 0.14f), label = "queuePillFill")
-    val ink by animateColorAsState(if (active) Color.Black.copy(alpha = 0.9f) else Color.White, label = "queuePillInk")
+    val fill by animateColorAsState(if (active) PlayerAccent else PlayerTonal, label = "queuePillFill")
+    val ink by animateColorAsState(if (active) PlayerOnAccent else Color.White, label = "queuePillInk")
+    val corner by animateIntAsState(
+        targetValue = if (active) 30 else 50,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "queuePillCorner",
+    )
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     val interaction = remember { MutableInteractionSource() }
@@ -1106,8 +1251,8 @@ private fun QueuePlaybackPill(
         // Keep the full touch target; center and clip press feedback to the slimmer capsule.
         Box(
             modifier = Modifier.fillMaxWidth()
-                .height(36.dp)
-                .clip(CircleShape)
+                .height(40.dp)
+                .clip(RoundedCornerShape(percent = corner))
                 .background(fill)
                 .indication(interaction, ripple(bounded = false, color = ink)),
             contentAlignment = Alignment.Center,
@@ -1160,46 +1305,6 @@ private val SoftenedChromeInk = Color(0xFFA2A2A2)
 private fun Modifier.brightRowChrome(chrome: Boolean): Modifier = vibrantChrome(chrome)
 
 /**
- * The seek and volume bars dodged as the bottom row's glyphs are, rather than
- * laid over the cover in white. False puts them back.
- */
-private const val SLIDERS_DODGED = true
-
-/**
- * The bars' ink: a shade lighter than the bottom row's, for about 3.2x. A bar
- * is a thin line too, and at the glyphs' strength it read as dim.
- */
-private val SliderChromeInk = Color(0xFFB0B0B0)
-
-/** [SliderChromeInk] a touch down, about 2.9x, for [LocalChromeSoftened]. */
-private val SoftenedSliderInk = Color(0xFFA8A8A8)
-
-@Composable
-@ReadOnlyComposable
-private fun sliderChromeInk(): Color =
-    if (LocalChromeSoftened.current) SoftenedSliderInk else SliderChromeInk
-
-/** The unplayed track's share of [SliderChromeInk]. */
-private const val SLIDER_TRACK_ALPHA = 0.6f
-
-/** Played, unplayed and the Automix window, in the bars' ink. */
-private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
-
-/** Null where the bars are drawn as they always were. */
-@Composable
-private fun sliderInk(): SliderInk? =
-    if (LocalPlayerChrome.current && SLIDERS_DODGED) {
-        SliderInk(
-            active = sliderChromeInk(),
-            // Enough of the cover to read as track, well short of the played part.
-            inactive = sliderChromeInk().copy(alpha = SLIDER_TRACK_ALPHA),
-            marker = sliderChromeInk().copy(alpha = 0.75f),
-        )
-    } else {
-        null
-    }
-
-/**
  * Circular hit target used for the track menu and the like control.
  *
  * [showDisc] controls the optional disc and rim without changing the hit target.
@@ -1214,6 +1319,7 @@ internal fun CircleGlyph(
     modifier: Modifier = Modifier,
     showDisc: Boolean = true,
     iconSize: androidx.compose.ui.unit.Dp = 19.dp,
+    tint: Color = Color.White,
 ) {
     val haptics = rememberHaptics()
     val discAlpha by animateFloatAsState(
@@ -1255,7 +1361,7 @@ internal fun CircleGlyph(
             Icon(
                 imageVector = glyph,
                 contentDescription = contentDescription,
-                tint = Color.White,
+                tint = tint,
                 modifier = Modifier.size(iconSize),
             )
         }
@@ -1316,123 +1422,10 @@ internal fun Modifier.glassRim(shape: Shape): Modifier = border(
     shape = shape,
 )
 
-/**
- * Transport / bottom glyphs. The circular clip belongs on the touch target,
- * never on the [Icon] — clipping the icon itself shaves the corners off wide
- * glyphs like fast-forward and the queue list.
- */
-@Composable
-private fun TransportGlyph(
-    icon: DrawableResource,
-    contentDescription: String,
-    size: androidx.compose.ui.unit.Dp,
-    touchSize: androidx.compose.ui.unit.Dp = size,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    haptic: Haptic = Haptic.Tap,
-    /** Vertical squash of the glyph alone; its width and touch box are untouched. */
-    heightScale: Float = 1f,
-    skipMotion: PlayerSkipMotion? = null,
-    skipPrevious: Boolean = false,
-    playPauseMotion: ExpandedPlayPauseMotion? = null,
-) {
-    val haptics = rememberHaptics()
-    val interactionSource = remember { MutableInteractionSource() }
-    // Faded rather than hidden: the row keeps its shape at the ends of a queue.
-    val alpha by animateFloatAsState(
-        targetValue = if (enabled) 1f else 0.3f,
-        label = "transportAlpha",
-    )
-    Box(
-        modifier = Modifier
-            .size(touchSize)
-            .then(
-                if (skipMotion != null) Modifier.playerSkipPressCircle(
-                    motion = skipMotion,
-                    interactionSource = interactionSource,
-                    enabled = enabled,
-                    tint = Color.White.copy(alpha = alpha),
-                    glyphSize = size,
-                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
-                ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
-                    motion = playPauseMotion,
-                    interactionSource = interactionSource,
-                    tint = Color.White.copy(alpha = alpha),
-                    glyphSize = size,
-                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
-                ) else Modifier,
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-            ) {
-                haptics.play(haptic)
-                skipMotion?.onTap()
-                playPauseMotion?.onTap()
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (skipMotion != null) {
-            PlayerSkipGlyph(
-                motion = skipMotion,
-                contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
-                modifier = Modifier
-                    .size(size)
-                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
-                previous = skipPrevious,
-            )
-        } else if (playPauseMotion != null) {
-            ExpandedPlayPauseGlyph(
-                motion = playPauseMotion,
-                interactionSource = interactionSource,
-                playPainter = painterResource(Res.drawable.ic_player_play),
-                pausePainter = painterResource(Res.drawable.ic_player_pause),
-                contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
-                modifier = Modifier.size(size),
-            )
-        } else {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
-                modifier = Modifier
-                    .size(size)
-                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
-            )
-        }
-    }
-}
-
-/** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
-private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
-
-/** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
-private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
-
-/**
- * The skip glyphs are drawn a little flatter than they are wide, so the pair
- * reads lower and longer next to the play button without losing any width.
- */
-private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
-
 private val BOTTOM_ACTION_SIZE = 44.dp
 
 /** What the lyrics and queue glyphs are drawn at inside [BOTTOM_ACTION_SIZE]. */
 private val BOTTOM_ICON_SIZE = 26.dp
-
-/**
- * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
- * three quarters of it, its corners about a fifth, and it is the tint at a
- * little over half strength so the artwork still colours it.
- */
-private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
-private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
-private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
  * One half of the output capsule — wider than it is tall, so the capsule reads
@@ -1871,45 +1864,9 @@ private fun BottomGlyph(
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileChrome = LocalPlayerChrome.current
-    // The lit tile dodged like the glyphs around it, so lyrics or the queue
-    // being up reads in the cover's colour rather than as a white patch.
-    val tileDodged = tileChrome && vibrant && BOTTOM_ROW_BRIGHT
-    val tileColor = if (tileDodged) brightRowInk() else chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit: a rounded tile with the glyph cut out of it, the
-            // artwork showing through. The glyph is drawn first and the tile over
-            // it with SrcOut, which keeps the tile only where the glyph is not.
-            // Offscreen only while lit, so an unlit glyph costs no extra layer.
-            // A local blend isolates the tile; a shared blend needs a separate
-            // cut-out layer so SrcOut never sees the repeat badge.
-            .then(
-                if (highlighted) {
-                    (
-                        when {
-                            !blendInParent && tileDodged -> Modifier.vibrantChrome(true)
-                            !blendInParent && tileChrome -> Modifier.additiveChrome(true)
-                            else -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        }
-                    )
-                        .drawWithContent {
-                            drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
-                                color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
-                                blendMode = BlendMode.SrcOut,
-                            )
-                        }
-                } else {
-                    Modifier
-                },
-            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1927,12 +1884,10 @@ private fun BottomGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
-        // layer above, which is blended as a whole.
         val chrome = LocalPlayerChrome.current && !highlighted
         val tint = when {
+            highlighted -> PlayerAccent
             vibrant && chrome -> brightRowInk()
-            highlighted -> Color.White
             else -> chromeWhite(0.75f)
         }
         val glyphChrome = when {
@@ -1954,6 +1909,15 @@ private fun BottomGlyph(
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = glyphChrome,
+            )
+        }
+        if (highlighted) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(PlayerAccent),
             )
         }
     }
