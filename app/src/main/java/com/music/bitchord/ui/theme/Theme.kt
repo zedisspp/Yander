@@ -23,29 +23,30 @@ import com.music.bitchord.data.settings.AppFont
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
+val YanderLime = Color(0xFFC5F36A)
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    primary = YanderLime,
+    onPrimary = Color(0xFF17200C),
+    background = Color(0xFF090C09),
+    onBackground = Color(0xFFF3F6EF),
+    surface = Color(0xFF111611),
+    onSurface = Color(0xFFF3F6EF),
+    surfaceVariant = Color(0xFF1B231B),
+    onSurfaceVariant = Color(0xFFA3ADA0),
+    outline = Color(0xFF303B30),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF496B1D),
     onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    background = Color(0xFFF5F7F1),
+    onBackground = Color(0xFF151B12),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF151B12),
+    surfaceVariant = Color(0xFFE9EEE3),
+    onSurfaceVariant = Color(0xFF687262),
+    outline = Color(0xFFD5DED0),
 )
 
 /**
@@ -92,7 +93,7 @@ private val BitChordTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+).withFamily(FontFamily.SansSerif)
 
 /**
  * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every

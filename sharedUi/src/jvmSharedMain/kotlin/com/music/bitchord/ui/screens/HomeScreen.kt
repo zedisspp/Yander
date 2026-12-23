@@ -688,10 +688,16 @@ private fun HomeTitle(
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .height(logoHeight)
+                    .height(logoHeight * 0.82f)
                     .aspectRatio(LOGO_ASPECT),
+            )
+            Spacer(Modifier.width(9.dp))
+            Text(
+                text = "YANDER",
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, letterSpacing = 2.4.sp),
+                color = MaterialTheme.colorScheme.onBackground,
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
