@@ -3,10 +3,10 @@ package com.music.bitchord.ui.components
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -138,7 +138,7 @@ private val ROW_PADDING_HORIZONTAL = 12.dp
  * height happens to be — so that constraint is gone and the artwork can go
  * back to matching [SongRow].
  */
-private val ART_CORNER = 8.dp
+private val ART_CORNER = 6.dp
 
 /** Distance that makes a horizontal drag an intentional track change. */
 private val TRACK_SWIPE_THRESHOLD = 72.dp
@@ -384,7 +384,12 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(16.dp)
+    val playCorner by animateDpAsState(
+        targetValue = if (isPlaying) 12.dp else GLYPH_SLOT / 2,
+        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayCorner",
+    )
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -405,15 +410,14 @@ fun MiniPlayer(
             .clip(shape)
             .then(
                 if (reduceDynamicBlur) {
-                    Modifier.background(MaterialTheme.colorScheme.surface)
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 } else {
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
-                        style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+                        style = HazeMaterials.thick(MaterialTheme.colorScheme.surfaceContainerHighest),
                     )
                 },
             )
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.58f), shape)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -489,7 +493,10 @@ fun MiniPlayer(
                         playPauseMotion.onTap()
                         onPlayPause()
                     },
-                    modifier = Modifier.size(GLYPH_SLOT),
+                    modifier = Modifier
+                        .size(GLYPH_SLOT)
+                        .clip(RoundedCornerShape(playCorner))
+                        .background(MaterialTheme.colorScheme.primary),
                 ) {
                     PlayerPlayPauseGlyph(
                         motion = playPauseMotion,
@@ -498,8 +505,8 @@ fun MiniPlayer(
                         playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
                         pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(GLYPH_SIZE),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(26.dp),
                     )
                 }
             }

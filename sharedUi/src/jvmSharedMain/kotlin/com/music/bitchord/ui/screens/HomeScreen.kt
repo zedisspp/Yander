@@ -33,6 +33,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.music.bitchord.ui.haptics.HapticsSettings
@@ -371,14 +374,19 @@ private fun HomeChipRow(
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
+    val corner by animateDpAsState(
+        targetValue = if (selected) 12.dp else 20.dp,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        label = "chipCorner",
+    )
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "chipFill")
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .clip(RoundedCornerShape(corner))
             .background(fill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -390,10 +398,7 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-private val ChipShape = RoundedCornerShape(8.dp)
 private val CHIP_SPACING = 8.dp
-/** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
-private const val CHIP_FILL_ALPHA = 0.1f
 
 /**
  * Home's rows in the listener's order.
@@ -722,7 +727,7 @@ private const val LOGO_ASPECT = 730f / 484f
 /** Home's section headings, big and bold as on Apple Music's Home. */
 @Composable
 private fun largeSectionTitleStyle(): TextStyle =
-    MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
+    MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 30.sp)
 
 /**
  * Whether Home's section headings show the feed's subtitle line under them.
@@ -1212,7 +1217,7 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1254,8 +1259,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(8.dp))
+                        .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(

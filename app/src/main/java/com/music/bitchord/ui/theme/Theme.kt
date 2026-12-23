@@ -2,6 +2,8 @@ package com.music.bitchord.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
@@ -23,30 +26,62 @@ import com.music.bitchord.data.settings.AppFont
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
-val YanderLime = Color(0xFFC5F36A)
+val YanderGreen = Color(0xFF1ED760)
 
 private val DarkColors = darkColorScheme(
-    primary = YanderLime,
-    onPrimary = Color(0xFF17200C),
-    background = Color(0xFF090C09),
-    onBackground = Color(0xFFF3F6EF),
-    surface = Color(0xFF111611),
-    onSurface = Color(0xFFF3F6EF),
-    surfaceVariant = Color(0xFF1B231B),
-    onSurfaceVariant = Color(0xFFA3ADA0),
-    outline = Color(0xFF303B30),
+    primary = Color(0xFF1ED760),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF0F5C2C),
+    onPrimaryContainer = Color(0xFFB7F5C9),
+    secondary = Color(0xFFB3B3B3),
+    onSecondary = Color(0xFF121212),
+    secondaryContainer = Color(0xFF333333),
+    onSecondaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF121212),
+    onBackground = Color(0xFFFFFFFF),
+    surface = Color(0xFF121212),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF242424),
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    surfaceContainerLowest = Color(0xFF0A0A0A),
+    surfaceContainerLow = Color(0xFF181818),
+    surfaceContainer = Color(0xFF1F1F1F),
+    surfaceContainerHigh = Color(0xFF242424),
+    surfaceContainerHighest = Color(0xFF2A2A2A),
+    outline = Color(0xFF535353),
+    outlineVariant = Color(0xFF2A2A2A),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF496B1D),
-    onPrimary = Color.White,
-    background = Color(0xFFF5F7F1),
-    onBackground = Color(0xFF151B12),
+    primary = Color(0xFF117A37),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFC3F2D1),
+    onPrimaryContainer = Color(0xFF00210B),
+    secondary = Color(0xFF535353),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE4E4E4),
+    onSecondaryContainer = Color(0xFF121212),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF121212),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF151B12),
-    surfaceVariant = Color(0xFFE9EEE3),
-    onSurfaceVariant = Color(0xFF687262),
-    outline = Color(0xFFD5DED0),
+    onSurface = Color(0xFF121212),
+    surfaceVariant = Color(0xFFEFEFEF),
+    onSurfaceVariant = Color(0xFF5E5E5E),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F7F7),
+    surfaceContainer = Color(0xFFF2F2F2),
+    surfaceContainerHigh = Color(0xFFECECEC),
+    surfaceContainerHighest = Color(0xFFE6E6E6),
+    outline = Color(0xFFBDBDBD),
+    outlineVariant = Color(0xFFE0E0E0),
+)
+
+private val YanderShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 /**
@@ -85,10 +120,10 @@ val SFProDisplay = FontFamily(
  */
 private val BitChordTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 32.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 24.sp, letterSpacing = (-0.25).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 22.sp, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 16.sp, letterSpacing = 0.05.sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
@@ -111,10 +146,10 @@ val SFProDisplayLegacy = FontFamily(
 // Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
 private val LegacyTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 32.sp, letterSpacing = (-0.7).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 24.sp, letterSpacing = (-0.4).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 22.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 16.sp, letterSpacing = (-0.2).sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
@@ -178,6 +213,7 @@ fun BitChordTheme(
             font == AppFont.LEGACY -> LegacyTypography
             else -> BitChordTypography
         },
+        shapes = YanderShapes,
         content = content,
     )
 }

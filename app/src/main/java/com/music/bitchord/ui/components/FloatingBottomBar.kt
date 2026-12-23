@@ -185,7 +185,7 @@ fun FloatingBottomBar(
     onActiveTabTap: () -> Unit = {},
 ) {
     val pillShape = RoundedCornerShape(28.dp)
-    val container = MaterialTheme.colorScheme.surface
+    val container = MaterialTheme.colorScheme.surfaceContainer
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -286,7 +286,7 @@ fun FloatingBottomBar(
                         scaleY = 1f - lag * STRETCH * SQUASH
                     }
                     .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)),
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
             )
         }
 
@@ -383,7 +383,7 @@ private fun BottomBarItem(
     val haptics = rememberHaptics()
     val tint by animateColorAsState(
         targetValue = if (selected) {
-            selectedTint ?: MaterialTheme.colorScheme.primary
+            selectedTint ?: MaterialTheme.colorScheme.onSurface
         } else {
             unselectedTint ?: MaterialTheme.colorScheme.onSurfaceVariant
         },
