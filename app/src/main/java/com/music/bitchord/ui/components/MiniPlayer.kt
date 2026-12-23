@@ -384,7 +384,7 @@ fun MiniPlayer(
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(24.dp)
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -413,7 +413,7 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.72f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.58f), shape)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
